@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TODO — Design 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    height: 100vh;
+    overflow: hidden;
+    background: #faf7f2;
+    font-family: 'Lato', sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Soft noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  #header {
+    padding: 24px 36px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-shrink: 0;
+  }
+
+  #header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    color: #2c2825;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  #header h1 em {
+    font-style: italic;
+    color: #b07d5a;
+  }
+
+  #counter {
+    font-size: 0.72rem;
+    color: #b07d5a;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 300;
+  }
+
+  #add-form {
+    display: flex;
+    align-items: center;
+    margin: 0 36px 16px;
+    background: #fff;
+    border-radius: 100px;
+    padding: 10px 10px 10px 22px;
+    box-shadow: 0 2px 12px rgba(44,40,37,0.07);
+    flex-shrink: 0;
+    gap: 8px;
+  }
+
+  #add-form input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-family: 'Lato', sans-serif;
+    font-size: 0.88rem;
+    color: #2c2825;
+    outline: none;
+    font-weight: 300;
+  }
+
+  #add-form input::placeholder { color: #c9b9aa; }
+
+  #add-form button {
+    background: #2c2825;
+    color: #faf7f2;
+    border: none;
+    border-radius: 100px;
+    padding: 8px 20px;
+    font-family: 'Lato', sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  #add-form button:hover { background: #b07d5a; }
+  #add-form button:active { transform: scale(0.97); }
+
+  #todo-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 0 36px 24px;
+    gap: 0;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .todo-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 22px;
+    background: #fff;
+    border-radius: 16px;
+    margin-bottom: 8px;
+    box-shadow: 0 1px 6px rgba(44,40,37,0.05);
+    overflow: hidden;
+    min-height: 0;
+    animation: fadeUp 0.25s ease;
+    transition: box-shadow 0.2s;
+    position: relative;
+  }
+
+  .todo-item:last-child { margin-bottom: 0; }
+  .todo-item:hover { box-shadow: 0 3px 16px rgba(44,40,37,0.1); }
+  .todo-item:hover .delete-btn { opacity: 1; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .color-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    border-radius: 16px 0 0 16px;
+  }
+
+  .todo-text {
+    font-family: 'Playfair Display', serif;
+    color: #2c2825;
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    font-weight: 400;
+  }
+
+  .todo-item.done .todo-text {
+    text-decoration: line-through;
+    color: #c9b9aa;
+    font-style: italic;
+  }
+
+  .check-btn {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid #d9cfc6;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .check-btn:hover { border-color: #b07d5a; }
+  .todo-item.done .check-btn {
+    background: #b07d5a;
+    border-color: #b07d5a;
+  }
+  .check-btn svg { display: none; }
+  .todo-item.done .check-btn svg { display: block; }
+
+  .delete-btn {
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    color: #d9cfc6;
+    cursor: pointer;
+    font-size: 1.1rem;
+    opacity: 0;
+    transition: opacity 0.2s, color 0.2s;
+    padding: 4px;
+    line-height: 1;
+  }
+  .delete-btn:hover { color: #e07060; }
+
+  #empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  #empty p {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.4rem;
+    color: #d9cfc6;
+  }
+  #empty span {
+    font-size: 0.72rem;
+    color: #c9b9aa;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 300;
+  }
+
+  .colors = ['#e8b4a0','#a8c8b8','#b4b8e0','#e0cfa0','#c8a8c0'];
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <h1>my <em>todos</em></h1>
+    <span id="counter">0 tasks</span>
+  </div>
+
+  <div id="add-form">
+    <input type="text" id="new-todo" placeholder="what needs doing..." maxlength="80" />
+    <button onclick="addTodo()">Add</button>
+  </div>
+
+  <div id="todo-list"></div>
+</div>
+
+<script>
+  const palette = ['#e8b4a0','#a8c8b8','#b4b8e0','#e0cfa0','#c8a8c0','#a0c8d8','#d4c0a0'];
+
+  let todos = [
+    { id: 1, text: 'Design the landing page', done: false, color: palette[0] },
+    { id: 2, text: 'Write API documentation', done: false, color: palette[1] },
+    { id: 3, text: 'Fix navigation bug on mobile', done: true, color: palette[2] },
+  ];
+
+  let nextId = 4;
+  let colorIdx = 3;
+
+  function render() {
+    const list = document.getElementById('todo-list');
+    const counter = document.getElementById('counter');
+    const count = todos.length;
+
+    counter.textContent = `${count} task${count !== 1 ? 's' : ''}`;
+
+    list.innerHTML = '';
+
+    if (count === 0) {
+      list.innerHTML = `<div id="empty"><p>all clear!</p><span>add something above</span></div>`;
+      return;
+    }
+
+    const fontSize = count === 1 ? 'clamp(2.5rem, 8vw, 7rem)'
+                   : count === 2 ? 'clamp(1.6rem, 4.5vw, 4.5rem)'
+                   : count <= 4  ? 'clamp(1.1rem, 2.8vw, 2.8rem)'
+                   : count <= 7  ? 'clamp(0.85rem, 1.8vw, 1.8rem)'
+                   : 'clamp(0.72rem, 1.2vw, 1.3rem)';
+
+    todos.forEach((todo, i) => {
+      const item = document.createElement('div');
+      item.className = 'todo-item' + (todo.done ? ' done' : '');
+      item.innerHTML = `
+        <div class="color-bar" style="background:${todo.color}"></div>
+        <button class="check-btn" onclick="toggleTodo(${todo.id})">
+          <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+            <path d="M1 4l2.5 2.5L9 1" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <span class="todo-text" style="font-size:${fontSize}">${todo.text}</span>
+        <button class="delete-btn" onclick="deleteTodo(${todo.id})">×</button>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  function addTodo() {
+    const input = document.getElementById('new-todo');
+    const text = input.value.trim();
+    if (!text) return;
+    const color = palette[colorIdx % palette.length];
+    colorIdx++;
+    todos.push({ id: nextId++, text, done: false, color });
+    input.value = '';
+    render();
+  }
+
+  function toggleTodo(id) {
+    todos = todos.map(t => t.id === id ? {...t, done: !t.done} : t);
+    render();
+  }
+
+  function deleteTodo(id) {
+    todos = todos.filter(t => t.id !== id);
+    render();
+  }
+
+  document.getElementById('new-todo').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTodo();
+  });
+
+  render();
+</script>
+</body>
+</html>
